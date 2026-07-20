@@ -1,5 +1,6 @@
 (ns eventpulse.config
-  (:require [clojure.string :as str]))
+  (:require [clojure.string :as str]
+            [eventpulse.auth :as auth]))
 
 (def default-env-path ".env")
 
@@ -37,7 +38,9 @@
       :port port
       :api-key (env-value file-env "APP_API_KEY" "")
       :admin-username (env-value file-env "ADMIN_USERNAME" "admin")
-      :admin-password (env-value file-env "ADMIN_PASSWORD" "")
       :admin-password-hash (env-value file-env "ADMIN_PASSWORD_HASH" "")
-      :session-secret (env-value file-env "ADMIN_SESSION_SECRET" "")
+      ;; Falls back to a per-boot random secret: client hashes stay unlinkable
+      ;; across restarts unless the operator pins APP_HASH_SECRET.
+      :hash-secret (or (not-empty (env-value file-env "APP_HASH_SECRET" ""))
+                       (auth/random-token))
       :db-path (env-value file-env "DB_PATH" "data/eventpulse.sqlite3")})))

@@ -16,9 +16,8 @@
   (let [cfg (config/load-config)]
     (when-not (seq (:api-key cfg))
       (throw (ex-info "APP_API_KEY is required" {})))
-    (when-not (or (seq (:admin-password-hash cfg))
-                  (seq (:admin-password cfg)))
-      (throw (ex-info "ADMIN_PASSWORD_HASH is required" {})))
+    (when-not (seq (:admin-password-hash cfg))
+      (throw (ex-info "ADMIN_PASSWORD_HASH is required; generate one with scripts/set_admin_password.sh" {})))
     (db/init! (:db-path cfg))
     (reset! server
             (jetty/run-jetty (routes/app cfg)

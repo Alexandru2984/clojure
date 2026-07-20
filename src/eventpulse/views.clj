@@ -7,18 +7,24 @@
        "<link rel=\"stylesheet\" href=\"/styles.css?v=20260503-2\">"
        "</head><body>" body "<script src=\"/app.js?v=20260503-2\"></script></body></html>"))
 
-(defn dashboard [authenticated?]
-  (layout
-   "Clojure EventPulse"
-   (str
-    "<main class=\"shell\">"
-    "<header class=\"topbar\"><div><p class=\"eyebrow\">Clojure Event Stream Inspector</p>"
-    "<h1>Clojure EventPulse</h1></div><nav><a href=\"/docs\">Docs</a><a href=\"/health\">Health</a>"
-    (if authenticated?
-      "<a href=\"/logout\">Logout</a>"
-      "<a href=\"/login\">Admin login</a>")
-    "</nav></header>"
-    (if authenticated?
+(defn- logout-form [csrf]
+  (str "<form method=\"post\" action=\"/logout\" class=\"nav-form\">"
+       "<input type=\"hidden\" name=\"csrf\" value=\"" csrf "\">"
+       "<button type=\"submit\">Logout</button></form>"))
+
+(defn dashboard [admin-csrf]
+  (let [authenticated? (some? admin-csrf)]
+    (layout
+     "Clojure EventPulse"
+     (str
+      "<main class=\"shell\">"
+      "<header class=\"topbar\"><div><p class=\"eyebrow\">Clojure Event Stream Inspector</p>"
+      "<h1>Clojure EventPulse</h1></div><nav><a href=\"/docs\">Docs</a><a href=\"/health\">Health</a>"
+      (if authenticated?
+        (logout-form admin-csrf)
+        "<a href=\"/login\">Admin login</a>")
+      "</nav></header>"
+      (if authenticated?
       "<section class=\"auth-banner admin\"><strong>Admin mode</strong><span>Real event data is visible in this session.</span></section>"
       "<section class=\"auth-banner demo\"><strong>Public demo mode</strong><span>Showing mock data. Real VPS events require admin login.</span></section>")
     "<section class=\"status-line\"><span id=\"streamStatus\" class=\"pill muted\">Connecting</span><span id=\"lastRefresh\">Loading dashboard data</span></section>"
@@ -40,10 +46,15 @@
     "<section class=\"grid\">"
     "<article class=\"panel\"><div class=\"panel-head\"><h2>Live event stream</h2><span id=\"eventCountLabel\">0 events</span></div>"
     "<div id=\"errorBox\" class=\"error hidden\"></div><div class=\"table-wrap\"><table><thead><tr><th>Time</th><th>Level</th><th>Source</th><th>Type</th><th>Message</th><th>Metadata</th></tr></thead><tbody id=\"eventsBody\"><tr><td colspan=\"6\" class=\"empty\">No events yet.</td></tr></tbody></table></div></article>"
-    "<aside class=\"panel side\"><h2>Levels</h2><div id=\"levelBreakdown\" class=\"bars\"></div><h2>Top sources</h2><div id=\"topSources\" class=\"list\"></div><h2>Top types</h2><div id=\"topTypes\" class=\"list\"></div></aside>"
-    "</section></main>")))
+      "<aside class=\"panel side\"><h2>Levels</h2><div id=\"levelBreakdown\" class=\"bars\"></div><h2>Top sources</h2><div id=\"topSources\" class=\"list\"></div><h2>Top types</h2><div id=\"topTypes\" class=\"list\"></div></aside>"
+      "</section></main>"))))
 
-(defn login [error?]
+(def login-errors
+  {:invalid "Invalid admin credentials."
+   :throttled "Too many failed attempts. Wait a minute and try again."
+   :csrf "The login form expired. Please try again."})
+
+(defn login [view-state csrf]
   (layout
    "Clojure EventPulse Admin Login"
    (str
@@ -51,8 +62,10 @@
     "<section class=\"login-panel panel\">"
     "<p class=\"eyebrow\">Admin access</p><h1>Clojure EventPulse</h1>"
     "<p class=\"login-copy\">Sign in to view real event data. Public visitors only see demo data.</p>"
-    (when error? "<div class=\"error\">Invalid admin credentials.</div>")
+    (when-let [message (get login-errors view-state)]
+      (str "<div class=\"error\">" message "</div>"))
     "<form method=\"post\" action=\"/login\" class=\"login-form\">"
+    "<input type=\"hidden\" name=\"csrf\" value=\"" csrf "\">"
     "<label>Username<input name=\"username\" autocomplete=\"username\" required></label>"
     "<label>Password<input name=\"password\" type=\"password\" autocomplete=\"current-password\" required></label>"
     "<button type=\"submit\">Login</button>"

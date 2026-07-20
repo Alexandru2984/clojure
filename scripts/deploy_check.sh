@@ -53,11 +53,16 @@ if [[ -z "${ADMIN_PASSWORD:-}" ]]; then
   exit 1
 fi
 jar="$(mktemp)"
-trap 'rm -f "$jar"' EXIT
-login_code="$(curl -sS -o /dev/null -w '%{http_code}' -c "$jar" -X POST "$base/login" \
+page="$(mktemp)"
+trap 'rm -f "$jar" "$page"' EXIT
+curl -fsS -c "$jar" -o "$page" "$base/login"
+csrf="$(grep -o 'name="csrf" value="[^"]*"' "$page" | head -n 1 | sed 's/.*value="//;s/"$//')"
+test -n "$csrf"
+login_code="$(curl -sS -o /dev/null -w '%{http_code}' -b "$jar" -c "$jar" -X POST "$base/login" \
   -H 'Content-Type: application/x-www-form-urlencoded' \
   --data-urlencode "username=$ADMIN_USERNAME" \
-  --data-urlencode "password=$ADMIN_PASSWORD")"
+  --data-urlencode "password=$ADMIN_PASSWORD" \
+  --data-urlencode "csrf=$csrf")"
 test "$login_code" = "303"
 curl -fsS -b "$jar" "$base/api/events?source=deploy-check&limit=5"
 echo

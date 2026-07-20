@@ -73,6 +73,29 @@ a:hover { text-decoration: underline; }
   background: rgba(16, 26, 32, 0.72);
 }
 
+.nav-form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.topbar nav .nav-form button {
+  width: auto;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(16, 26, 32, 0.72);
+  color: var(--accent-2);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.topbar nav .nav-form button:hover {
+  text-decoration: underline;
+  transform: none;
+  filter: none;
+}
+
 .eyebrow {
   margin: 0 0 8px;
   color: var(--accent);

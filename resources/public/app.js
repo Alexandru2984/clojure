@@ -84,8 +84,11 @@ function renderLevels(rows) {
   const max = Math.max(...rows.map((row) => row.count), 1);
   node.innerHTML = rows.map((row) => {
     const width = Math.max(4, Math.round((row.count / max) * 100));
-    return `<div class="bar"><div class="bar-head"><span>${escapeHtml(row.name)}</span><strong>${escapeHtml(row.count)}</strong></div><i style="width:${width}%"></i></div>`;
+    return `<div class="bar"><div class="bar-head"><span>${escapeHtml(row.name)}</span><strong>${escapeHtml(row.count)}</strong></div><i data-width="${width}"></i></div>`;
   }).join("");
+  node.querySelectorAll("i[data-width]").forEach((el) => {
+    el.style.width = `${Number(el.dataset.width) || 0}%`;
+  });
 }
 
 function countLevel(rows, level) {
