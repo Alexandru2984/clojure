@@ -80,6 +80,18 @@
         sql (str "SELECT * FROM events" where " ORDER BY id DESC LIMIT ?")]
     (mapv row->event (jdbc/execute! (ds) (vec (concat [sql] params [limit])) (builder)))))
 
+(defn timeline []
+  (let [now (Instant/now)
+        rows (jdbc/execute! (ds) ["SELECT substr(received_at, 1, 16) AS minute, COUNT(*) AS count
+                                   FROM events WHERE received_at >= ? GROUP BY minute"
+                                  (str (.minusSeconds now 3600))]
+                            (builder))
+        counts (into {} (map (juxt :minute :count)) rows)]
+    (mapv (fn [i]
+            (let [minute (subs (str (.minusSeconds now (* 60 (- 59 i)))) 0 16)]
+              {:minute minute :count (get counts minute 0)}))
+          (range 60))))
+
 (defn stats []
   (let [db (ds)
         now (Instant/now)

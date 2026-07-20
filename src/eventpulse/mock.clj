@@ -59,6 +59,14 @@
          (take limit)
          vec)))
 
+(defn timeline []
+  (mapv (fn [i]
+          (let [minute (subs (at-seconds-ago (* 60 (- 59 i))) 0 16)
+                h (Math/abs ^long (hash minute))]
+            {:minute minute
+             :count (if (zero? (mod h 4)) (mod h 9) (mod h 3))}))
+        (range 60)))
+
 (defn- counts-by [key-fn rows]
   (->> rows
        (group-by key-fn)

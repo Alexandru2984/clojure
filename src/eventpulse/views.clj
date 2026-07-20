@@ -6,7 +6,11 @@
        "<title>" title "</title>"
        "<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">"
        "<link rel=\"stylesheet\" href=\"/styles.css?v=20260720-1\">"
+       "<script src=\"/theme.js?v=20260720-1\"></script>"
        "</head><body>" body "<script src=\"/app.js?v=20260720-1\"></script></body></html>"))
+
+(def theme-button
+  "<button id=\"themeToggle\" class=\"nav-btn\" type=\"button\">Theme</button>")
 
 (defn- logout-form [csrf]
   (str "<form method=\"post\" action=\"/logout\" class=\"nav-form\">"
@@ -24,11 +28,12 @@
       (if authenticated?
         (logout-form admin-csrf)
         "<a href=\"/login\">Admin login</a>")
+      theme-button
       "</nav></header>"
       (if authenticated?
       "<section class=\"auth-banner admin\"><strong>Admin mode</strong><span>Real event data is visible in this session.</span></section>"
       "<section class=\"auth-banner demo\"><strong>Public demo mode</strong><span>Showing mock data. Real VPS events require admin login.</span></section>")
-    "<section class=\"status-line\"><span id=\"streamStatus\" class=\"pill muted\">Connecting</span><span id=\"lastRefresh\">Loading dashboard data</span></section>"
+    "<section class=\"status-line\"><span id=\"streamStatus\" class=\"pill muted\">Connecting</span><span id=\"lastRefresh\">Loading dashboard data</span><button id=\"togglePause\" class=\"secondary mini\" type=\"button\">Pause</button></section>"
     "<section class=\"cards\" aria-label=\"Event summary\">"
     "<article><span>Total</span><strong id=\"statTotal\">0</strong></article>"
     "<article><span>Last 5m</span><strong id=\"stat5\">0</strong></article>"
@@ -39,13 +44,19 @@
     "<article><span>Sources</span><strong id=\"statSources\">0</strong></article>"
     "<article><span>Last event</span><strong id=\"statLast\">-</strong></article>"
     "</section>"
+    "<section class=\"panel activity\"><div class=\"panel-head\"><h2>Activity &middot; last 60 min</h2><span id=\"activityTotal\">0 events</span></div>"
+    "<div class=\"spark-wrap\"><svg id=\"sparkline\" viewBox=\"0 0 600 72\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"Events per minute over the last hour\"></svg><div id=\"sparkTip\" class=\"spark-tip hidden\"></div></div></section>"
     "<section class=\"panel filters\"><div><label>Source<input id=\"filterSource\" placeholder=\"any source\"></label></div>"
     "<div><label>Level<select id=\"filterLevel\"><option value=\"\">any level</option><option>debug</option><option>info</option><option>warning</option><option>error</option><option>critical</option></select></label></div>"
     "<div><label>Type<input id=\"filterType\" placeholder=\"any type\"></label></div>"
+    "<div><label>Search<input id=\"filterSearch\" placeholder=\"text in any field\"></label></div>"
     "<div><label>Limit<input id=\"filterLimit\" type=\"number\" min=\"1\" max=\"500\" value=\"100\"></label></div>"
     "<button id=\"applyFilters\">Apply</button><button id=\"clearFilters\" class=\"secondary\">Clear</button></section>"
     "<section class=\"grid\">"
-    "<article class=\"panel\"><div class=\"panel-head\"><h2>Live event stream</h2><span id=\"eventCountLabel\">0 events</span></div>"
+    "<article class=\"panel\"><div class=\"panel-head\"><h2>Live event stream</h2><span class=\"head-tools\">"
+    (when authenticated?
+      "<a id=\"exportJson\" class=\"mini-link\" href=\"/api/events/export\" download>Export JSON</a><a id=\"exportCsv\" class=\"mini-link\" href=\"/api/events/export?format=csv\" download>CSV</a>")
+    "<span id=\"eventCountLabel\">0 events</span></span></div>"
     "<div id=\"errorBox\" class=\"error hidden\"></div><div class=\"table-wrap\"><table><thead><tr><th>Time</th><th>Level</th><th>Source</th><th>Type</th><th>Message</th><th>Metadata</th></tr></thead><tbody id=\"eventsBody\"><tr><td colspan=\"6\" class=\"empty\">No events yet.</td></tr></tbody></table></div></article>"
       "<aside class=\"panel side\"><h2>Levels</h2><div id=\"levelBreakdown\" class=\"bars\"></div><h2>Top sources</h2><div id=\"topSources\" class=\"list\"></div><h2>Top types</h2><div id=\"topTypes\" class=\"list\"></div></aside>"
       "</section></main>"))))
@@ -78,7 +89,7 @@
    "Clojure EventPulse Docs"
    (str
     "<main class=\"shell docs\">"
-    "<header class=\"topbar\"><div><p class=\"eyebrow\">Documentation</p><h1>Clojure EventPulse</h1></div><nav><a href=\"/\">Dashboard</a><a href=\"/privacy\">Privacy</a><a href=\"/login\">Admin login</a></nav></header>"
+    "<header class=\"topbar\"><div><p class=\"eyebrow\">Documentation</p><h1>Clojure EventPulse</h1></div><nav><a href=\"/\">Dashboard</a><a href=\"/privacy\">Privacy</a><a href=\"/login\">Admin login</a>" theme-button "</nav></header>"
     "<section class=\"panel\"><h2>What it does</h2><p>Clojure EventPulse receives JSON events from VPS projects, validates them, stores recent history in SQLite, and streams updates to the dashboard with Server-Sent Events.</p></section>"
     "<section class=\"panel\"><h2>Event JSON</h2><pre><code>{\n  \"source\": \"weather-sim\",\n  \"level\": \"warning\",\n  \"type\": \"high_cpu\",\n  \"message\": \"Simulation tick delayed\",\n  \"metadata\": {\n    \"cpu\": 91,\n    \"service\": \"simulation\"\n  }\n}</code></pre><p>Required fields: source, level, type, message. Optional field: metadata object.</p></section>"
     "<section class=\"panel\"><h2>Authentication</h2><p>POST requests require the header <code>X-API-Key: &lt;your-api-key&gt;</code>. The real key is stored only in <code>.env</code>.</p>"
@@ -92,7 +103,7 @@
    "Clojure EventPulse Privacy"
    (str
     "<main class=\"shell docs\">"
-    "<header class=\"topbar\"><div><p class=\"eyebrow\">Privacy</p><h1>Clojure EventPulse</h1></div><nav><a href=\"/\">Dashboard</a><a href=\"/docs\">Docs</a></nav></header>"
+    "<header class=\"topbar\"><div><p class=\"eyebrow\">Privacy</p><h1>Clojure EventPulse</h1></div><nav><a href=\"/\">Dashboard</a><a href=\"/docs\">Docs</a>" theme-button "</nav></header>"
     "<section class=\"panel\"><h2>No tracking, ever</h2><p>This site runs no analytics, no advertising, no fingerprinting, and loads nothing from third parties. Every stylesheet, script, and image is served from this domain. There are no external fonts, CDNs, or beacons.</p></section>"
     "<section class=\"panel\"><h2>Cookies</h2><p>Public visitors receive <strong>zero cookies</strong>. Only the operator's admin login uses two strictly necessary cookies: a random session token and a CSRF token. Both are HttpOnly, Secure, and SameSite. No cookie is ever used for tracking.</p></section>"
     "<section class=\"panel\"><h2>IP addresses</h2><p>The application never stores IP addresses. Ingested events keep only a short keyed-HMAC tag derived from the sender address with a server-side secret, so raw addresses cannot be recovered from stored data. The application performs no per-request access logging.</p></section>"

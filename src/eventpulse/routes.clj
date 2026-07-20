@@ -228,10 +228,51 @@
                         (cookie session-cookie-name "expired" 0 (secure-request? request)))))
       (redirect-response "/"))))
 
+(def export-columns [:id :received_at :level :source :type :message :metadata :client_id])
+
+(defn- csv-cell [value]
+  (let [text (str value)
+        text (if (re-find #"^[=+\-@]" text) (str "'" text) text)]
+    (str "\"" (str/replace text "\"" "\"\"") "\"")))
+
+(defn- events->csv [events]
+  (str (str/join "," (map name export-columns)) "\r\n"
+       (apply str
+              (for [event events]
+                (str (str/join "," (map (fn [column]
+                                          (let [value (get event column)]
+                                            (csv-cell (if (map? value)
+                                                        (json/generate-string value)
+                                                        value))))
+                                        export-columns))
+                     "\r\n")))))
+
+(defn- handle-export [request]
+  (let [params (query-params request)
+        level (get params "level")]
+    (if (and (seq level) (not (contains? validation/allowed-levels level)))
+      (json-response 400 {:error "Invalid level filter"})
+      (let [events (db/list-events {:source (get params "source")
+                                    :level level
+                                    :type (get params "type")
+                                    :limit (parse-limit (get params "limit"))})]
+        (if (= "csv" (get params "format"))
+          {:status 200
+           :headers (merge security-headers no-store-headers
+                           {"Content-Type" "text/csv; charset=utf-8"
+                            "Content-Disposition" "attachment; filename=\"eventpulse-events.csv\""})
+           :body (events->csv events)}
+          {:status 200
+           :headers (merge security-headers no-store-headers
+                           {"Content-Type" "application/json; charset=utf-8"
+                            "Content-Disposition" "attachment; filename=\"eventpulse-events.json\""})
+           :body (json/generate-string {:events events})})))))
+
 (defn- static-response [uri]
   (when-let [content-type (case uri
                             "/styles.css" "text/css; charset=utf-8"
                             "/app.js" "application/javascript; charset=utf-8"
+                            "/theme.js" "application/javascript; charset=utf-8"
                             "/favicon.svg" "image/svg+xml"
                             nil)]
     (some-> (response/resource-response (subs uri 1) {:root "public"})
@@ -274,6 +315,12 @@
               [:get "/health"] (json-response {:status "ok" :service "clojure-eventpulse"})
               [:get "/api/events"] (if admin? (handle-list-events request) (handle-mock-list-events request))
               [:get "/api/events/stats"] (json-response (if admin? (db/stats) (mock/stats)))
+              [:get "/api/events/timeline"] (json-response (if admin?
+                                                             {:minutes (db/timeline)}
+                                                             {:demo true :minutes (mock/timeline)}))
+              [:get "/api/events/export"] (if admin?
+                                            (handle-export request)
+                                            (json-response 401 {:error "Unauthorized"}))
               [:get "/api/events/stream"] (update (if admin?
                                                     (sse/stream-response)
                                                     (sse/mock-stream-response))
