@@ -298,6 +298,7 @@
   (fn [request]
     (try
       (let [method (:request-method request)
+            method (if (= method :head) :get method)
             uri (:uri request)
             session (admin-session request config)
             admin? (some? session)]
