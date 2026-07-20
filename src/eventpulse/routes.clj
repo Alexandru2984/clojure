@@ -232,10 +232,26 @@
   (when-let [content-type (case uri
                             "/styles.css" "text/css; charset=utf-8"
                             "/app.js" "application/javascript; charset=utf-8"
+                            "/favicon.svg" "image/svg+xml"
                             nil)]
     (some-> (response/resource-response (subs uri 1) {:root "public"})
             (update :headers merge security-headers {"Content-Type" content-type
                                                      "Cache-Control" "public, max-age=300"}))))
+
+(def robots-txt
+  "User-agent: *\nDisallow: /login\nDisallow: /api/\n")
+
+(def security-txt
+  (str "Contact: mailto:984.alexmihai@gmail.com\n"
+       "Expires: 2027-07-20T00:00:00.000Z\n"
+       "Preferred-Languages: ro, en\n"
+       "Canonical: https://clojure.micutu.com/.well-known/security.txt\n"))
+
+(defn- text-response [body]
+  {:status 200
+   :headers (merge security-headers {"Content-Type" "text/plain; charset=utf-8"
+                                     "Cache-Control" "public, max-age=3600"})
+   :body body})
 
 (defn app [config]
   (fn [request]
@@ -252,6 +268,9 @@
               [:get "/logout"] (redirect-response "/")
               [:post "/logout"] (handle-logout request config)
               [:get "/docs"] (html-response (views/docs))
+              [:get "/privacy"] (html-response (views/privacy (:retention-days config)))
+              [:get "/robots.txt"] (text-response robots-txt)
+              [:get "/.well-known/security.txt"] (text-response security-txt)
               [:get "/health"] (json-response {:status "ok" :service "clojure-eventpulse"})
               [:get "/api/events"] (if admin? (handle-list-events request) (handle-mock-list-events request))
               [:get "/api/events/stats"] (json-response (if admin? (db/stats) (mock/stats)))

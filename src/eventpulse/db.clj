@@ -50,6 +50,11 @@
                          SELECT id FROM events ORDER BY id DESC LIMIT 5000
                        )"]))
 
+(defn purge-expired! [retention-days]
+  (when (and (int? retention-days) (pos? retention-days))
+    (let [cutoff (str (.minusSeconds (Instant/now) (* retention-days 86400)))]
+      (jdbc/execute! (ds) ["DELETE FROM events WHERE received_at < ?" cutoff]))))
+
 (defn insert-event! [{:keys [source level type message metadata client-id]}]
   (let [received-at (str (Instant/now))]
     (let [stored (jdbc/with-transaction [tx (ds)]

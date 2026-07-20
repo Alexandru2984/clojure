@@ -15,6 +15,8 @@ Public URL: https://clojure.micutu.com
 - Public visitors see demo/mock dashboard data only.
 - Server-Sent Events live updates through `/api/events/stream`.
 - SQLite event history with cleanup that keeps the latest 5,000 events.
+- Privacy-first: no tracking, no third-party requests, zero cookies for visitors, IPs stored only as keyed-HMAC tags, automatic event retention purge.
+- `/privacy` page with the full privacy posture.
 - `/docs` page with API usage and schema reference.
 - `/health` endpoint for monitoring.
 
@@ -51,8 +53,12 @@ APP_PORT=8120
 APP_API_KEY=generated-secret-value
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD_HASH=pbkdf2_sha256$...
+APP_HASH_SECRET=generated-secret-value
+EVENT_RETENTION_DAYS=30
 DB_PATH=data/eventpulse.sqlite3
 ```
+
+`APP_HASH_SECRET` keys the HMAC used to pseudonymize client addresses on ingested events; without it a random per-boot secret is used and client tags do not correlate across restarts. `EVENT_RETENTION_DAYS` controls the hourly retention purge (0 disables it). Plaintext `ADMIN_PASSWORD` is no longer supported; only `ADMIN_PASSWORD_HASH` works.
 
 Do not commit or publish `.env`.
 
@@ -106,9 +112,12 @@ Unknown fields are rejected. Request bodies larger than 32768 bytes are rejected
 - `GET /api/events/stream`
 - `POST /api/events`
 - `GET /login`
-- `POST /login`
-- `GET /logout`
+- `POST /login` (CSRF-protected)
+- `POST /logout` (CSRF-protected)
 - `GET /docs`
+- `GET /privacy`
+- `GET /robots.txt`
+- `GET /.well-known/security.txt`
 
 ## Deployment
 
@@ -156,12 +165,18 @@ nginx -t
 - API key is stored only in `.env`.
 - The frontend and README do not expose the real API key.
 - Incoming JSON is strictly validated.
-- Client IP is stored only as a short SHA-256 hash prefix.
+- Client IP is never stored; events keep only a short keyed-HMAC tag (`APP_HASH_SECRET`).
+- Login and logout are CSRF-protected; logout requires POST.
+- Failed logins are throttled in-app with exponential backoff (max 60s lockout per username).
+- Session cookies use the `__Host-` prefix, HttpOnly, Secure, and SameSite=Lax behind TLS.
+- Both real and demo SSE streams have hard concurrency caps.
+- CSP has no `unsafe-inline`; COOP/CORP and related headers are set.
+- Events are purged hourly after `EVENT_RETENTION_DAYS` days.
 - Nginx adds security headers.
 - Nginx rate-limits `/login` and `/api/events`.
 - Nginx limits concurrent SSE streams per client IP.
 - Dynamic HTML/API responses use `Cache-Control: no-store`.
-- Admin password is stored as a PBKDF2-SHA256 hash.
+- Admin password is stored as a PBKDF2-SHA256 hash; plaintext passwords are not accepted.
 - Admin sessions are random server-side tokens with an 8-hour TTL and are invalidated on app restart.
 - Dependency vulnerability scanning is automated monthly with OSV Scanner via `clojure-eventpulse-dependency-scan.timer`.
 - The application exposes no shell execution, code execution, or user-controlled file paths.
@@ -169,8 +184,7 @@ nginx -t
 ## Limitations And TODOs
 
 - v1 uses an in-process SSE fanout, which is suitable for lightweight monitoring on this VPS.
-- Rate limiting is handled at the Nginx layer if enabled in the site config; deeper per-key application rate limiting can be added later.
-- There is no login UI; dashboard visibility is controlled by the public site and event ingestion is API-key protected.
+- Nginx rate limiting is keyed on the connecting IP; behind Cloudflare's proxy use the real-IP configuration from `nginx/` so limits apply to real clients.
 - SQLite is intentionally used for simplicity. Move to PostgreSQL if event volume grows substantially.
 
 ## Git Note

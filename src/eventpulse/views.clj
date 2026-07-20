@@ -4,8 +4,9 @@
   (str "<!doctype html><html lang=\"en\"><head>"
        "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
        "<title>" title "</title>"
-       "<link rel=\"stylesheet\" href=\"/styles.css?v=20260503-2\">"
-       "</head><body>" body "<script src=\"/app.js?v=20260503-2\"></script></body></html>"))
+       "<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">"
+       "<link rel=\"stylesheet\" href=\"/styles.css?v=20260720-1\">"
+       "</head><body>" body "<script src=\"/app.js?v=20260720-1\"></script></body></html>"))
 
 (defn- logout-form [csrf]
   (str "<form method=\"post\" action=\"/logout\" class=\"nav-form\">"
@@ -19,7 +20,7 @@
      (str
       "<main class=\"shell\">"
       "<header class=\"topbar\"><div><p class=\"eyebrow\">Clojure Event Stream Inspector</p>"
-      "<h1>Clojure EventPulse</h1></div><nav><a href=\"/docs\">Docs</a><a href=\"/health\">Health</a>"
+      "<h1>Clojure EventPulse</h1></div><nav><a href=\"/docs\">Docs</a><a href=\"/privacy\">Privacy</a><a href=\"/health\">Health</a>"
       (if authenticated?
         (logout-form admin-csrf)
         "<a href=\"/login\">Admin login</a>")
@@ -77,11 +78,27 @@
    "Clojure EventPulse Docs"
    (str
     "<main class=\"shell docs\">"
-    "<header class=\"topbar\"><div><p class=\"eyebrow\">Documentation</p><h1>Clojure EventPulse</h1></div><nav><a href=\"/\">Dashboard</a><a href=\"/login\">Admin login</a></nav></header>"
+    "<header class=\"topbar\"><div><p class=\"eyebrow\">Documentation</p><h1>Clojure EventPulse</h1></div><nav><a href=\"/\">Dashboard</a><a href=\"/privacy\">Privacy</a><a href=\"/login\">Admin login</a></nav></header>"
     "<section class=\"panel\"><h2>What it does</h2><p>Clojure EventPulse receives JSON events from VPS projects, validates them, stores recent history in SQLite, and streams updates to the dashboard with Server-Sent Events.</p></section>"
     "<section class=\"panel\"><h2>Event JSON</h2><pre><code>{\n  \"source\": \"weather-sim\",\n  \"level\": \"warning\",\n  \"type\": \"high_cpu\",\n  \"message\": \"Simulation tick delayed\",\n  \"metadata\": {\n    \"cpu\": 91,\n    \"service\": \"simulation\"\n  }\n}</code></pre><p>Required fields: source, level, type, message. Optional field: metadata object.</p></section>"
     "<section class=\"panel\"><h2>Authentication</h2><p>POST requests require the header <code>X-API-Key: &lt;your-api-key&gt;</code>. The real key is stored only in <code>.env</code>.</p>"
     "<pre><code>curl -X POST https://clojure.micutu.com/api/events \\\n  -H 'Content-Type: application/json' \\\n  -H 'X-API-Key: REPLACE_WITH_API_KEY' \\\n  -d '{\"source\":\"weather-sim\",\"level\":\"warning\",\"type\":\"high_cpu\",\"message\":\"Simulation tick delayed\",\"metadata\":{\"cpu\":91}}'</code></pre></section>"
     "<section class=\"panel\"><h2>Endpoints</h2><ul><li>GET /health</li><li>GET /api/events?source=&amp;level=&amp;type=&amp;limit=</li><li>GET /api/events/stats</li><li>GET /api/events/stream</li><li>POST /api/events</li><li>GET /docs</li></ul></section>"
     "<section class=\"panel\"><h2>Allowed levels</h2><p><code>debug</code>, <code>info</code>, <code>warning</code>, <code>error</code>, <code>critical</code></p></section>"
+    "</main>")))
+
+(defn privacy [retention-days]
+  (layout
+   "Clojure EventPulse Privacy"
+   (str
+    "<main class=\"shell docs\">"
+    "<header class=\"topbar\"><div><p class=\"eyebrow\">Privacy</p><h1>Clojure EventPulse</h1></div><nav><a href=\"/\">Dashboard</a><a href=\"/docs\">Docs</a></nav></header>"
+    "<section class=\"panel\"><h2>No tracking, ever</h2><p>This site runs no analytics, no advertising, no fingerprinting, and loads nothing from third parties. Every stylesheet, script, and image is served from this domain. There are no external fonts, CDNs, or beacons.</p></section>"
+    "<section class=\"panel\"><h2>Cookies</h2><p>Public visitors receive <strong>zero cookies</strong>. Only the operator's admin login uses two strictly necessary cookies: a random session token and a CSRF token. Both are HttpOnly, Secure, and SameSite. No cookie is ever used for tracking.</p></section>"
+    "<section class=\"panel\"><h2>IP addresses</h2><p>The application never stores IP addresses. Ingested events keep only a short keyed-HMAC tag derived from the sender address with a server-side secret, so raw addresses cannot be recovered from stored data. The application performs no per-request access logging.</p></section>"
+    "<section class=\"panel\"><h2>Data retention</h2><p>Events are automatically deleted after "
+    (str retention-days)
+    " days, and at most 5,000 recent events are kept at any time. Unauthenticated visitors are only ever shown synthetic demo data, never real events.</p></section>"
+    "<section class=\"panel\"><h2>Transport security</h2><p>All traffic is encrypted with TLS and protected by HSTS. Responses carry a strict Content Security Policy and dynamic pages are marked non-cacheable.</p></section>"
+    "<section class=\"panel\"><h2>Contact</h2><p>Security reports are welcome; see <a href=\"/.well-known/security.txt\">security.txt</a>.</p></section>"
     "</main>")))

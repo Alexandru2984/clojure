@@ -43,4 +43,5 @@
       ;; across restarts unless the operator pins APP_HASH_SECRET.
       :hash-secret (or (not-empty (env-value file-env "APP_HASH_SECRET" ""))
                        (auth/random-token))
+      :retention-days (parse-int (env-value file-env "EVENT_RETENTION_DAYS" "30") 30)
       :db-path (env-value file-env "DB_PATH" "data/eventpulse.sqlite3")})))

@@ -12,6 +12,21 @@
     (.stop s)
     (reset! server nil)))
 
+(defn- start-retention-loop! [retention-days]
+  (when (pos? retention-days)
+    (doto (Thread.
+           (fn []
+             (loop []
+               (try
+                 (db/purge-expired! retention-days)
+                 (catch Exception e
+                   (.println System/err (str "Retention purge failed: " (.getMessage e)))))
+               (Thread/sleep 3600000)
+               (recur))))
+      (.setDaemon true)
+      (.setName "eventpulse-retention")
+      (.start))))
+
 (defn start! []
   (let [cfg (config/load-config)]
     (when-not (seq (:api-key cfg))
@@ -19,6 +34,7 @@
     (when-not (seq (:admin-password-hash cfg))
       (throw (ex-info "ADMIN_PASSWORD_HASH is required; generate one with scripts/set_admin_password.sh" {})))
     (db/init! (:db-path cfg))
+    (start-retention-loop! (:retention-days cfg))
     (reset! server
             (jetty/run-jetty (routes/app cfg)
                              {:host (:host cfg)
