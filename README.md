@@ -64,11 +64,15 @@ Do not commit or publish `.env`.
 
 ## Admin Login
 
-Open `https://clojure.micutu.com/login` and sign in with the admin username plus the generated password from your password manager or the temporary `.admin-login` handoff file.
+Open `https://clojure.micutu.com/login` and sign in with the admin username plus the password stored in the VPS `pass` store:
+
+```bash
+pass show vps/clojure-eventpulse/admin
+```
 
 Unauthenticated visitors can still open the dashboard, but the dashboard, stats API, event listing API, and SSE endpoint return mock data instead of real VPS event data.
 
-The deployed admin password is stored as a PBKDF2-SHA256 hash in `.env`. A temporary local handoff file, `.admin-login`, may contain the current generated username/password with `0600` permissions; delete it after saving the password in a password manager.
+The deployed admin password is stored as a PBKDF2-SHA256 hash in `.env`; the plaintext lives only in the GPG-encrypted `pass` store (`~/.password-store`), which `scripts/deploy_check.sh` reads automatically. The old `.admin-login` plaintext handoff file has been shredded and is no longer used.
 
 To rotate the admin password:
 

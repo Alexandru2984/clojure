@@ -23,6 +23,10 @@ if [[ -z "${ADMIN_PASSWORD:-}" && -f .admin-login ]]; then
   source .admin-login
 fi
 
+if [[ -z "${ADMIN_PASSWORD:-}" ]] && command -v pass >/dev/null 2>&1; then
+  ADMIN_PASSWORD="$(pass show vps/clojure-eventpulse/admin 2>/dev/null | head -n 1 || true)"
+fi
+
 base="http://${APP_HOST:-127.0.0.1}:${APP_PORT}"
 
 echo "Checking $base/health"
