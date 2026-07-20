@@ -1,5 +1,8 @@
 # Clojure EventPulse
 
+[![CI](https://github.com/Alexandru2984/clojure/actions/workflows/ci.yml/badge.svg)](https://github.com/Alexandru2984/clojure/actions/workflows/ci.yml)
+[![Dependency scan](https://github.com/Alexandru2984/clojure/actions/workflows/dependency-scan.yml/badge.svg)](https://github.com/Alexandru2984/clojure/actions/workflows/dependency-scan.yml)
+
 Clojure EventPulse, also named Clojure Event Stream Inspector, is a small production web dashboard for receiving, validating, storing, filtering, and visualizing JSON events from VPS projects.
 
 Public URL: https://clojure.micutu.com
@@ -30,6 +33,15 @@ Public URL: https://clojure.micutu.com
 - Plain JavaScript with Server-Sent Events
 - Nginx reverse proxy + Certbot SSL
 - systemd service
+
+## Continuous Integration
+
+Two GitHub Actions workflows run automatically:
+
+- `.github/workflows/ci.yml` — on every push and pull request to `main`: `lein deps`, `lein test`, `lein check`, and `lein uberjar`.
+- `.github/workflows/dependency-scan.yml` — monthly, on `workflow_dispatch`, and whenever `project.clj` changes: generates `pom.xml` and runs OSV Scanner for known-vulnerable dependencies. This mirrors the local `scripts/dependency_scan.sh`.
+
+The test suite covers validation, config parsing, the SQLite layer, the mock/demo layer, the SSE fan-out and stream caps, auth (PBKDF2, sessions, CSRF, login throttling, HMAC), and the HTTP routes end to end.
 
 ## Run On The VPS
 
