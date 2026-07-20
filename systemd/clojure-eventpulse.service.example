@@ -20,11 +20,25 @@ ReadWritePaths=/home/micu/clojure/data
 ReadOnlyPaths=/home/micu/clojure
 ProtectKernelTunables=true
 ProtectKernelModules=true
+ProtectKernelLogs=true
 ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
 RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 LockPersonality=true
 CapabilityBoundingSet=
 SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# The app binds 127.0.0.1 and makes no outbound requests; even a compromised
+# process cannot phone home. Remove these two lines if outbound calls are added.
+IPAddressDeny=any
+IPAddressAllow=localhost
 UMask=0077
 
 [Install]

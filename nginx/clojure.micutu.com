@@ -2,6 +2,16 @@ server {
     include snippets/block-dotfiles.conf;
     server_name clojure.micutu.com;
 
+    # Only accept traffic that actually came through Cloudflare. $from_cloudflare_origin
+    # is set in conf.d/cloudflare-origin-guard.conf from the real TCP peer. Without
+    # this, anyone who learns the origin IP can hit nginx directly and bypass the
+    # Cloudflare WAF, rate limiting, and bot protection (matches the other vhosts).
+    if ($from_cloudflare_origin = 0) {
+        return 403;
+    }
+
+    http2 on;
+
     client_max_body_size 40k;
 
     add_header X-Frame-Options "DENY" always;
@@ -15,6 +25,9 @@ server {
     client_header_timeout 10s;
     send_timeout 10s;
 
+    # $remote_addr is the real visitor IP restored from CF-Connecting-IP by
+    # conf.d/cloudflare-realip.conf. X-Forwarded-For is overwritten (not appended)
+    # so the app never sees a client-supplied, spoofable forwarded chain.
     location = /login {
         limit_req zone=clojure_eventpulse_login burst=3 nodelay;
         limit_req_status 429;
@@ -23,14 +36,14 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_connect_timeout 5s;
         proxy_read_timeout 30s;
         proxy_send_timeout 10s;
     }
 
-    location = /api/events {
+    location /api/ {
         limit_req zone=clojure_eventpulse_api burst=20 nodelay;
         limit_req_status 429;
 
@@ -38,7 +51,7 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_connect_timeout 5s;
         proxy_read_timeout 30s;
@@ -55,7 +68,7 @@ server {
         proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_buffering off;
         proxy_cache off;
@@ -69,7 +82,7 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_connect_timeout 5s;
         proxy_read_timeout 60s;

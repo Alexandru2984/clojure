@@ -139,7 +139,18 @@ Enabled site path:
 /etc/nginx/sites-enabled/clojure.micutu.com
 ```
 
-The systemd service runs as user `micu`, uses `/home/micu/clojure` as `WorkingDirectory`, reads `/home/micu/clojure/.env`, and restarts automatically on failure.
+The systemd service runs as user `micu`, uses `/home/micu/clojure` as `WorkingDirectory`, reads `/home/micu/clojure/.env`, and restarts automatically on failure. The unit is sandboxed (`ProtectSystem=strict`, syscall filter, `IPAddressDeny=any` + `IPAddressAllow=localhost` so the JVM cannot make outbound connections). `MemoryDenyWriteExecute` is deliberately not set because the JVM JIT requires writable-executable memory.
+
+## Cloudflare
+
+The domain is proxied through Cloudflare. The nginx layer depends on three shared
+`/etc/nginx/conf.d/` files (server-wide, used by all vhosts):
+
+- `cloudflare-realip.conf` — restores the real visitor IP from `CF-Connecting-IP`, so `$remote_addr` and all rate-limit zones key on real clients, not Cloudflare edges.
+- `cloudflare-origin-guard.conf` — defines `$from_cloudflare_origin` from the raw TCP peer; the vhost returns 403 to any traffic that did not come through Cloudflare or localhost, so discovering the origin IP does not bypass Cloudflare.
+- The vhost overwrites `X-Forwarded-For` with `$remote_addr` instead of appending, so the app never sees a client-forged forwarded chain.
+
+Keep the IP ranges in those files in sync with https://www.cloudflare.com/ips/ when Cloudflare updates them. Honest note on the trust model: Cloudflare terminates TLS at its edge, so Cloudflare itself can read proxied traffic. If that is ever unacceptable, switch the DNS record to DNS-only and terminate TLS exclusively at this nginx with the existing Certbot certificate.
 
 ## Smoke Checks
 
