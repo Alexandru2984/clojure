@@ -3,7 +3,7 @@ name: Dependency scan
 on:
   push:
     branches: [main]
-    paths: [project.clj]
+    paths: [project.clj, .github/workflows/dependency-scan.yml]
   schedule:
     # 07:00 UTC on the first of every month
     - cron: "0 7 1 * *"
@@ -34,8 +34,8 @@ jobs:
         run: lein pom
 
       - name: Run OSV Scanner
-        uses: google/osv-scanner-action@v2
-        with:
-          scan-args: |-
-            --lockfile=pom.xml
-            --format=table
+        run: |
+          curl -fsSL https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 -o /tmp/osv-scanner
+          echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  /tmp/osv-scanner" | sha256sum -c -
+          chmod +x /tmp/osv-scanner
+          /tmp/osv-scanner scan source --no-resolve --lockfile=pom.xml --format=table
