@@ -217,3 +217,7 @@ nginx -t
 ## Git Note
 
 Git commits and pushes are manual. This deployment was prepared without running `git add`, `git commit`, or `git push`.
+
+## Production runtime identity
+
+The production service runs as the non-login system user `svc-clojure`. Install `deploy/97-clojure-eventpulse-canary-identity.conf` under `/etc/systemd/system/clojure-eventpulse-canary.service.d/97-runtime-identity.conf` when provisioning the service. Grant the identity read/write access to the existing project data directory with a scoped ACL. Keep the existing application backup identity and ensure its required access to state files is preserved.
