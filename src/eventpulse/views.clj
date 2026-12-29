@@ -1,9 +1,26 @@
 (ns eventpulse.views)
 
-(defn layout [title body]
+(def site "https://clojure.micutu.com")
+
+(defn- search-metadata
+  "What search engines and link previews show. A page without a public path stays out of them."
+  [title {:keys [path description]}]
+  (if path
+    (str "<meta name=\"description\" content=\"" description "\">"
+         "<link rel=\"canonical\" href=\"" site path "\">"
+         "<meta property=\"og:type\" content=\"website\">"
+         "<meta property=\"og:site_name\" content=\"Clojure EventPulse\">"
+         "<meta property=\"og:title\" content=\"" title "\">"
+         "<meta property=\"og:description\" content=\"" description "\">"
+         "<meta property=\"og:url\" content=\"" site path "\">"
+         "<meta name=\"twitter:card\" content=\"summary\">")
+    "<meta name=\"robots\" content=\"noindex\">"))
+
+(defn layout [title page body]
   (str "<!doctype html><html lang=\"en\"><head>"
        "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
        "<title>" title "</title>"
+       (search-metadata title page)
        "<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">"
        "<link rel=\"stylesheet\" href=\"/styles.css?v=20260720-1\">"
        "<script src=\"/theme.js?v=20260720-1\"></script>"
@@ -20,7 +37,8 @@
 (defn dashboard [admin-csrf]
   (let [authenticated? (some? admin-csrf)]
     (layout
-     "Clojure EventPulse"
+     "Clojure EventPulse: live event stream inspector"
+     {:path "/" :description "Watch JSON events from servers arrive live, filter them by source, level and type, and see simple statistics. Visitors see demo data."}
      (str
       "<main class=\"shell\">"
       "<header class=\"topbar\"><div><p class=\"eyebrow\">Clojure Event Stream Inspector</p>"
@@ -69,6 +87,7 @@
 (defn login [view-state csrf]
   (layout
    "Clojure EventPulse Admin Login"
+   {}
    (str
     "<main class=\"shell login-shell\">"
     "<section class=\"login-panel panel\">"
@@ -87,6 +106,7 @@
 (defn docs []
   (layout
    "Clojure EventPulse Docs"
+   {:path "/docs" :description "How to send events to Clojure EventPulse: JSON format, authentication, endpoints and allowed levels."}
    (str
     "<main class=\"shell docs\">"
     "<header class=\"topbar\"><div><p class=\"eyebrow\">Documentation</p><h1>Clojure EventPulse</h1></div><nav><a href=\"/\">Dashboard</a><a href=\"/privacy\">Privacy</a><a href=\"/login\">Admin login</a>" theme-button "</nav></header>"
@@ -101,6 +121,7 @@
 (defn privacy [retention-days]
   (layout
    "Clojure EventPulse Privacy"
+   {:path "/privacy" :description "What Clojure EventPulse stores, for how long, and what it never collects."}
    (str
     "<main class=\"shell docs\">"
     "<header class=\"topbar\"><div><p class=\"eyebrow\">Privacy</p><h1>Clojure EventPulse</h1></div><nav><a href=\"/\">Dashboard</a><a href=\"/docs\">Docs</a>" theme-button "</nav></header>"

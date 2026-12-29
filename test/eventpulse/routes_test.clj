@@ -133,3 +133,13 @@
 
 (deftest unknown-route-is-404
   (is (= 404 (:status (handler (request :get "/nope"))))))
+
+(deftest public-pages-describe-themselves
+  (doseq [path ["/" "/docs" "/privacy"]]
+    (let [body (:body (handler (request :get path)))]
+      (is (str/includes? body (str "<link rel=\"canonical\" href=\"https://clojure.micutu.com" path "\">")))
+      (is (= 1 (count (re-seq #"<meta name=\"description\"" body))))
+      (is (not (str/includes? body "noindex")))))
+  (let [body (:body (handler (request :get "/login")))]
+    (is (str/includes? body "noindex"))
+    (is (not (str/includes? body "canonical")))))
